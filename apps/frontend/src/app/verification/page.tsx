@@ -1,11 +1,21 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Hash } from "lucide-react";
+import { Hash, Loader2, Search } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { VerificationSchema, VerificationFormData } from "@/types/credential";
-import { formatAadhaar } from "@/utils/util";
+import {
+  VerificationSchema,
+  VerificationFormData,
+  ResponseType,
+} from "@/types/types";
+import { formatAadhaar, parseDate } from "@/utils/util";
+import { verifyCredentialAction } from "@/modules/verifications/action";
+import { useState, useTransition } from "react";
+import { Response } from "@/components/Response";
 
 export default function Verification() {
+  const [isPending, startTransition] = useTransition();
+  const [response, setResponse] = useState<ResponseType | null>(null);
+
   const {
     setValue,
     handleSubmit,
@@ -26,7 +36,28 @@ export default function Verification() {
   };
 
   const onSubmit = (data: VerificationFormData) => {
-    console.log(data);
+    startTransition(async () => {
+      try {
+        const result = await verifyCredentialAction(data.aadhaarNumber);
+        const found = result.message === "Credential Verified Successfully";
+        setResponse({
+          success: found,
+          message: result.message,
+          credential: found
+            ? {
+                issuedBy: `credential issued by ${result.issuedBy}`,
+                issuedAt: parseDate(result.timestamp),
+              }
+            : undefined,
+        });
+      } catch (error) {
+        setResponse({
+          success: false,
+          message: "Failed to verify credential",
+          error: error instanceof Error ? error.message : "Unknown error",
+        });
+      }
+    });
   };
 
   return (
@@ -36,7 +67,7 @@ export default function Verification() {
           Verification of Aadhaar Card Credential
         </h1>
 
-        <div className="max-w-96 mx-auto">
+        <div className="max-w-lg mx-auto">
           {/* LEFT: FORM */}
           <section className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
             <form
@@ -68,11 +99,25 @@ export default function Verification() {
 
               <button
                 type="submit"
-                className="mt-2 w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+                disabled={isPending}
+                className="mt-2 w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                Verify
+                {isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Verifying Credential...
+                  </>
+                ) : (
+                  <>
+                    <Search className="h-4 w-4" />
+                    Verify Credential
+                  </>
+                )}
               </button>
             </form>
+
+            {/* RESPONSE DISPLAY */}
+            {response && <Response output={response} />}
           </section>
         </div>
       </div>

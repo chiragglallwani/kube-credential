@@ -1,12 +1,18 @@
 "use client";
 import CardPreview from "@/components/CardPreview";
-import { AadhaarFormData, AadhaarSchema } from "@/types/credential";
-import { formatAadhaar, genders } from "@/utils/util";
+import { Response } from "@/components/Response";
+import { issueCredentialAction } from "@/modules/credentials-issue/action";
+import { AadhaarFormData, AadhaarSchema, ResponseType } from "@/types/types";
+import { formatAadhaar, genders, parseDate } from "@/utils/util";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Calendar, Hash, MapPin, User2 } from "lucide-react";
+import { Calendar, Hash, MapPin, User2, Loader2 } from "lucide-react";
+import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 
 export default function CredentialIssue() {
+  const [isPending, startTransition] = useTransition();
+  const [response, setResponse] = useState<ResponseType | null>(null);
+
   const {
     register,
     handleSubmit,
@@ -41,7 +47,30 @@ export default function CredentialIssue() {
   };
 
   const onSubmit = (data: AadhaarFormData) => {
-    console.log(data);
+    startTransition(async () => {
+      try {
+        data.fullName = data.fullName.trim();
+        data.address = data.address.trim();
+        const result = await issueCredentialAction(data);
+        const found = result.message === "Credential created successfully";
+        setResponse({
+          success: found,
+          message: result.message,
+          credential: found
+            ? {
+                issuedBy: `credential issued by ${result.credential.issuedBy}`,
+                issuedAt: parseDate(result.credential.issuedAt),
+              }
+            : undefined,
+        });
+      } catch (error) {
+        setResponse({
+          success: false,
+          message: "Failed to issue credential",
+          error: error instanceof Error ? error.message : "Unknown error",
+        });
+      }
+    });
   };
   return (
     <div className="min-h-screen w-full bg-neutral-50 px-4 py-6 sm:px-8">
@@ -170,11 +199,22 @@ export default function CredentialIssue() {
 
               <button
                 type="submit"
-                className="mt-2 w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+                disabled={isPending}
+                className="mt-2 w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                Validate
+                {isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Issuing Credential...
+                  </>
+                ) : (
+                  "Issue Credential"
+                )}
               </button>
             </form>
+
+            {/* RESPONSE DISPLAY */}
+            {response && <Response output={response} />}
           </section>
 
           {/* RIGHT: PREVIEW */}

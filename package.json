@@ -1,0 +1,21 @@
+{
+  "name": "kube-credential",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev:frontend": "pnpm --filter frontend dev",
+    "dev:issuance": "pnpm --filter issuance-service dev",
+    "dev:verification": "pnpm --filter verification-service dev",
+    "build": "pnpm -r build"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "keywords": [],
+  "author": "Chirag Lalwani",
+  "license": "ISC",
+  "packageManager": "pnpm@10.4.1"
+}

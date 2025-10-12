@@ -28,3 +28,13 @@ export const VerificationSchema = z.object({
 });
 
 export type VerificationFormData = z.infer<typeof VerificationSchema>;
+
+export type ResponseType = {
+  success: boolean;
+  message: string;
+  credential?: {
+    issuedAt: string;
+    issuedBy: string;
+  };
+  error?: string;
+};
